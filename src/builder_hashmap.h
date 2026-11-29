@@ -9,7 +9,7 @@
 #define HASHMAP_INIT_CAPACITY 128
 
 typedef struct {
-    // Hashmap
+    // Hashmap containing words
     BuildTerm *buckets;
     size_t count;
     size_t capacity;
@@ -17,7 +17,7 @@ typedef struct {
     // Docs
     ArrayList *docs; // ArrayList of BuildDoc
 
-    // Metadata
+    // Pre calculated metadata for easy flattened hashmap creation later
     size_t total_string_bytes;
     size_t total_postings;
     size_t total_offsets;

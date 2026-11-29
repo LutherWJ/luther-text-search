@@ -66,6 +66,10 @@ typedef struct {
 
 // The single, contiguous read-only index
 typedef struct {
+    // Single allocation where the data lives
+    void *blob;       // Base pointer to the arena
+    size_t blob_size; // Total allocation size
+
     // View pointers
     FlatDoc *docs;         // Array of documents
     FlatTerm *terms;       // Flat hash table
@@ -80,10 +84,7 @@ typedef struct {
     size_t offset_count;  // Total amount of offsets
     size_t strings_size;  // Total length of the strings array
 
-    // Single allocation where the data actually lives
-    void *blob;       // Base pointer to the arena
-    size_t blob_size; // Total allocation size
-    bool is_mmap;     // true if loaded via mmap, false if malloc
+    bool is_mmap; // true if loaded via mmap, false if malloc
 } FlatIndex;
 
 FlatIndex *flatmap_create(IndexBuilder *builder);

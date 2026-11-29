@@ -244,37 +244,61 @@ TsiStatus tsi_load_from_disk(TextSearchIndex *tsi, char *file_path) {
 }
 
 TextSearchResult *tsi_search_word(const TextSearchIndex *tsi, const char *query) {
-    if (!tsi->is_final) {
-        return NULL;
-    }
-
-    FlatTerm *term = flatmap_get(tsi->flatmap, query);
-    if (term == NULL) {
-        return NULL;
-    }
-
     TextSearchResult *result = malloc(sizeof(TextSearchResult));
     if (result == NULL) {
         return NULL;
     }
 
-    result->query = tsi->flatmap->strings + term->string_offset; // Pointer arithmatic to word!
-    result->match_count = term->posting_count;
-    result->matches = malloc(term->posting_count * sizeof(TextSearchMatch));
-    if (result->matches == NULL) {
-        free(result);
-        return NULL;
-    }
+    if (tsi->is_final) {
+        FlatTerm *term = flatmap_get(tsi->flatmap, query);
+        if (term == NULL) {
+            free(result);
+            return NULL;
+        }
 
-    for (size_t i = 0; i < term->posting_count; i++) {
-        FlatPosting *posting = &tsi->flatmap->postings[term->posting_start + i];
-        FlatDoc *doc = &tsi->flatmap->docs[posting->doc_id - 1];
-        result->matches[i] = (TextSearchMatch){
-            .doc_id = posting->doc_id,
-            .doc_name = tsi->flatmap->strings + doc->name_offset,
-            .offsets = tsi->flatmap->offsets + posting->offset_start,
-            .offset_count = posting->offset_count,
-        };
+        result->query = tsi->flatmap->strings + term->string_offset; // Pointer arithmatic to word!
+        result->match_count = term->posting_count;
+        result->matches = malloc(term->posting_count * sizeof(TextSearchMatch));
+        if (result->matches == NULL) {
+            free(result);
+            return NULL;
+        }
+
+        for (size_t i = 0; i < term->posting_count; i++) {
+            FlatPosting *posting = &tsi->flatmap->postings[term->posting_start + i];
+            FlatDoc *doc = &tsi->flatmap->docs[posting->doc_id - 1];
+            result->matches[i] = (TextSearchMatch){
+                .doc_id = posting->doc_id,
+                .doc_name = tsi->flatmap->strings + doc->name_offset,
+                .offsets = tsi->flatmap->offsets + posting->offset_start,
+                .offset_count = posting->offset_count,
+            };
+        }
+    } else {
+        BuildTerm *term = hashmap_get(tsi->builder, query);
+        if (term == NULL) {
+            free(result);
+            return NULL;
+        }
+
+        result->query = term->token_string;
+        result->match_count = term->postings->count;
+        result->matches = malloc(term->postings->count * sizeof(TextSearchMatch));
+        if (result->matches == NULL) {
+            free(result);
+            return NULL;
+        }
+        for (size_t i = 0; i < term->postings->count; i++) {
+            BuildPosting *posting = array_get(term->postings, i);
+            BuildDoc *doc = array_get(tsi->builder->docs, posting->doc_id - 1);
+
+            result->matches[i] = (TextSearchMatch){
+                .doc_id = posting->doc_id,
+                .doc_name = doc->name,
+                .offsets = posting->offsets->data,
+                .offset_count = posting->offsets->count,
+            };
+        }
     }
 
     return result;

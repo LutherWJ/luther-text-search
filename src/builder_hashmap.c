@@ -30,8 +30,8 @@ IndexBuilder *hashmap_create(size_t init_capacity) {
 
     map->docs = array_create(sizeof(BuildDoc), ARRAYLIST_INIT_CAPACITY);
     if (map->docs == NULL) {
-        free(map);
         free(map->buckets);
+        free(map);
         return NULL;
     }
 

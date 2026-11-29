@@ -49,13 +49,10 @@ static int index_directory(TextSearchIndex *tsi, const char *dir_path) {
             return 1;
         }
 
-        // Read file 4 bytes at a time
-        char c;
+        // Read file and transfer it into an in memory buffer
         for (size_t i = 0; i < file_size; i++) {
             file_buf[i] = (char)fgetc(fp);
         }
-
-        char byte = '\0';
 
         tsi_index_document(tsi, entry->d_name, file_buf);
         fclose(fp);
@@ -73,7 +70,9 @@ static int query_user_search(const TextSearchIndex *tsi) {
     while (is_running) {
         // Get input
         printf("Search for a word in the index: ");
-        fgets(input_buf, INPUT_BUFFER_SIZE, stdin);
+        if (fgets(input_buf, INPUT_BUFFER_SIZE, stdin) == NULL) {
+            break;
+        }
         input_buf[strcspn(input_buf, "\r\n")] = '\0'; // strip trailing newline
 
         if (strcmp(input_buf, "/quit") == 0) {
@@ -93,7 +92,7 @@ static int query_user_search(const TextSearchIndex *tsi) {
                 TextSearchMatch *m = &result->matches[i];
                 printf("Result #%zu: Document: %s\n", i + 1, m->doc_name);
                 for (size_t j = 0; j < m->offset_count; j++) {
-                    printf("  Character %lu\n", m->offsets[j]);
+                    printf("  Character %llu\n", (unsigned long long)m->offsets[j]);
                 }
             }
             tsi_free_result(result);

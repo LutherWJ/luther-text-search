@@ -7,9 +7,9 @@
 #include <stdint.h>
 
 typedef struct {
-    const char *start;
-    size_t length;
-    size_t byte_offset;
+    const char *start;  // Pointer to the first character of the token within the text file
+    size_t length;      // Length of the token
+    size_t byte_offset; // byte offset from first character of the document (text_file_ptr - token.start)
 } Token;
 
 // Information about each indexed document
@@ -19,11 +19,9 @@ typedef struct {
     size_t total_words; // Total word count in document
 } BuildDoc;
 
-// Match details for a specific document
+// Occurences of a word within a specific document
 typedef struct {
     uint32_t doc_id;
-    // An "offset" is the position of the first character of the word in the document.
-    // Essentially an index in a character array that starts you on the first letter of the word
     ArrayList *offsets; // Dynamic array of byte offsets (uint64_t)
 } BuildPosting;
 
@@ -31,7 +29,7 @@ typedef struct {
 typedef struct {
     char *token_string; // Actual word being searched
     uint64_t hash;
-    ArrayList *postings; // ArrayList of TextSearchPosting items
+    ArrayList *postings; // ArrayList of BuildPosting items
 } BuildTerm;
 
 #endif
